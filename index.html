@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แปลง PDF เป็นรูปภาพ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="mouseFxLayer" aria-hidden="true"></div>
+<div id="imgLightbox" role="dialog" aria-modal="true" aria-label="ดูรูป">
+  <div class="lb-inner">
+    <div class="lb-stage" id="lbStage"><img id="lbImg" alt="preview"></div>
+    <div class="lb-bar">
+      <button type="button" id="lbPrev">‹ ก่อนหน้า</button>
+      <span id="lbCap">หน้า 1</span>
+      <button type="button" id="lbNext">ถัดไป ›</button>
+      <button type="button" id="lbZoomOut" title="ซูมออก">−</button>
+      <span id="lbZoomLbl" title="คลิกเพื่อรีเซ็ต" style="min-width:3.2em;text-align:center;cursor:pointer;user-select:none">100%</span>
+      <button type="button" id="lbZoomIn" title="ซูมเข้า">+</button>
+      <button type="button" id="lbDl">ดาวน์โหลดรูปนี้</button>
+      <button type="button" id="lbClose" aria-label="ปิด">ปิด</button>
+    </div>
+  </div>
+</div>
+<div id="fxLayer" aria-hidden="true"></div>
+<div id="toastHost" aria-live="polite"></div>
+
+<main>
+  <div class="top"><div><h1>แปลง PDF เป็นรูปภาพ</h1>
+  <p class="sub">แปลงแต่ละหน้าเป็น PNG / JPG / WEBP / BMP · ค้นหาข้อความในไฟล์เพื่อเช็กหัวข้อก่อนแปลง · ประมวลผลในเครื่องคุณ</p></div>
+  <div class="top-actions">
+    <button id="themeBtn" class="theme-switch" type="button" aria-label="เปลี่ยนธีม"><span class="theme-icon">☾</span><span class="theme-label">โหมดมืด</span></button>
+</div></div>
+<div class="card" id="cardPdfImg">
+    <p class="sub" style="margin-top:0">อัปโหลด PDF แล้วแปลงทีละหน้าเป็นรูปภาพ เลือกนามสกุลตอนดาวน์โหลดได้ (PNG, JPG, WEBP, BMP)</p>
+    <div class="drop" id="dPdfImg" tabindex="0" role="button" aria-label="เลือกไฟล์ PDF">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 16V5m0 0L8 9m4-4l4 4M5 19h14"/></svg>
+      <span class="tag">ไฟล์ PDF</span>
+      <span class="nm" id="nPdfImg">คลิกหรือลาก PDF มาวาง</span>
+      <span class="hint" id="hPdfImg">จะแปลงทุกหน้าเป็นรูป</span>
+      <input type="file" id="fPdfImg" hidden accept=".pdf,application/pdf">
+    </div>
+
+    <div id="histBox" style="display:none;margin-top:14px">
+      <button type="button" class="sec" id="histOpen">🕘 ประวัติไฟล์ (<span id="histCount">0</span>)</button>
+    </div>
+    <div id="histModal" class="hist-modal" hidden role="dialog" aria-modal="true" aria-label="ประวัติไฟล์">
+      <div class="hist-panel">
+        <div class="hist-head">
+          <b style="font-size:1rem">🕘 ประวัติไฟล์ที่เคยนำเข้า</b>
+          <button type="button" class="ghost" id="histClose" style="padding:5px 14px;font-size:.85rem">ปิด</button>
+        </div>
+        <div class="pg" id="histInfo" style="margin-bottom:10px"></div>
+        <input type="search" id="histSearch" placeholder="ค้นหาชื่อไฟล์..." autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:10px">
+        <div class="hist-list" id="histList"></div>
+        <div class="hist-foot">
+          <span class="pg">เก็บในเบราว์เซอร์ของคุณเท่านั้น · ไม่จำกัดจำนวนไฟล์ ขึ้นกับพื้นที่ที่เบราว์เซอร์ให้ · ล้างข้อมูลเว็บแล้วประวัติจะหาย</span>
+          <button type="button" class="ghost" id="histClear" style="padding:5px 12px;font-size:.8rem">ล้างทั้งหมด</button>
+        </div>
+      </div>
+    </div>
+    <div id="pdfTextSearch" style="margin-top:14px;padding:14px 16px;border-radius:var(--radius-sm,12px);border:1px solid var(--bd);background:color-mix(in srgb,var(--bg) 70%,var(--card));display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <b style="font-size:.92rem">🔍 ค้นหาในไฟล์นี้</b>
+        <span class="pg" id="pdfSearchHint">เช็กว่ามีหัวข้อ/ข้อความที่ต้องการไหม ก่อนแปลงเป็นรูป</span>
+      </div>
+      <div class="opts-basic" style="flex-wrap:wrap;align-items:flex-end;gap:10px">
+        <label class="row" style="flex:1;min-width:180px;flex-direction:column;align-items:stretch;gap:6px">
+          <span style="font-size:.82rem;color:var(--mut)">คำค้นหา (เช่น ชื่อหัวข้อ)</span>
+          <input type="text" id="pdfSearchQ" placeholder="พิมพ์หัวข้อหรือข้อความที่อยากเช็ก…" style="width:100%;font:inherit;padding:10px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)" autocomplete="off">
+        </label>
+        <label class="row"><input type="checkbox" id="pdfSearchIC" checked> ไม่สนตัวพิมพ์</label>
+        <button type="button" id="pdfSearchGo" disabled>ค้นหา</button>
+      </div>
+      <div id="pdfSearchProg" class="pg" style="margin-top:8px"></div>
+      <div id="pdfSearchErr" style="color:var(--bad);margin-top:6px;font-size:.9rem"></div>
+      <div id="pdfSearchRes" style="display:none;margin-top:12px">
+        <div class="bar2" style="align-items:center;margin-bottom:8px">
+          <b id="pdfSearchCount" style="font-size:.9rem">พบ 0 ตำแหน่ง</b>
+        </div>
+        <div class="wrap" style="max-height:min(40vh,360px);overflow:auto">
+          <table>
+            <thead><tr><th style="width:26%">ตำแหน่ง</th><th>บริบท</th></tr></thead>
+            <tbody id="pdfSearchTb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="opts-basic" style="margin-top:14px;flex-wrap:wrap">
+      <label class="row">ความละเอียด
+        <select id="pdfScale">
+          <option value="1">1x (เร็ว · ~72 DPI)</option>
+          <option value="1.5">1.5x (~108 DPI)</option>
+          <option value="2" selected>2x (คม · ~144 DPI · แนะนำ)</option>
+          <option value="3">3x (คมมาก · ~216 DPI)</option>
+          <option value="4.1667">300 DPI (ละเอียดสุด · ไฟล์ใหญ่)</option>
+        </select>
+      </label>
+      <label class="row" style="gap:6px">แปลงหน้า
+        <input type="number" id="pdfPageFrom" min="1" value="1" style="width:72px" aria-label="หน้าเริ่ม">
+        <span>ถึง</span>
+        <input type="number" id="pdfPageTo" min="1" value="" placeholder="ท้าย" style="width:72px" aria-label="หน้าสุดท้าย">
+        <span class="pg" id="pdfPageHint" style="margin-left:4px">ว่าง = ทุกหน้า</span>
+      </label>
+      <label class="row">นามสกุลตอนดาวน์โหลด
+        <select id="pdfFmt">
+          <option value="png" selected>PNG</option>
+          <option value="jpeg">JPG / JPEG</option>
+          <option value="webp">WEBP</option>
+          <option value="bmp">BMP</option>
+        </select>
+      </label>
+      <label class="row">คุณภาพ JPG/WEBP <input type="number" id="pdfQ" min="0.5" max="1" step="0.05" value="0.92" style="width:70px"></label>
+    </div>
+    <div class="action-bar">
+      <span class="hint-ready" id="pdfImgHint">เลือกไฟล์ PDF ก่อน</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="sec" id="pdfImgPreview" disabled>แปลง & ดูตัวอย่าง</button>
+        <button type="button" id="pdfImgDl" disabled>ดาวน์โหลดทุกรูป</button>
+      </div>
+    </div>
+    <div id="pdfImgProg" class="pg" style="margin-top:10px"></div>
+    <div id="pdfImgErr" style="color:var(--bad);margin-top:8px"></div>
+    <div id="pdfImgGallery" style="display:none;margin-top:16px">
+      <div class="bar2" style="align-items:center">
+        <b id="pdfImgCount">ตัวอย่าง</b>
+        <span class="pg" id="pdfImgSelected">เลือก 0 หน้า</span>
+      </div>
+      <div class="opts-basic" style="margin:10px 0;flex-wrap:wrap;align-items:flex-end">
+        <label class="row" style="gap:6px">ช่วงหน้า
+          <input type="number" id="pdfDlFrom" min="1" value="1" style="width:72px" aria-label="หน้าเริ่ม">
+          <span>ถึง</span>
+          <input type="number" id="pdfDlTo" min="1" value="1" style="width:72px" aria-label="หน้าสุดท้าย">
+        </label>
+        <button type="button" class="sec" id="pdfApplyRange" style="padding:6px 12px;font-size:.82rem">ติ๊กตามช่วง</button>
+        <label class="row"><input type="checkbox" id="pdfSelAll" checked> เลือกทั้งหมด</label>
+        <button type="button" class="sec" id="pdfSelNone" style="padding:6px 12px;font-size:.82rem">ไม่เลือกเลย</button>
+        <label class="row">นามสกุล
+          <select id="pdfFmtOne">
+            <option value="png">PNG</option>
+            <option value="jpeg">JPG</option>
+            <option value="webp">WEBP</option>
+            <option value="bmp">BMP</option>
+          </select>
+        </label>
+        <label class="row"><input type="checkbox" id="pdfZip" checked> รวมเป็นไฟล์ ZIP</label>
+        <button type="button" id="pdfImgDlSel" style="padding:8px 14px;font-size:.88rem">ดาวน์โหลดที่เลือก</button>
+      </div>
+      <div id="pdfImgThumbs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px"></div>
+    </div>
+  </div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
